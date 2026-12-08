@@ -1,0 +1,60 @@
+services:
+  vllm:
+    image: rocm/vllm:rocm10.2.0_ubuntu24.04_py3.14-pytorch_2.14.0_vllm-0.32.0
+    container_name: vllm
+    restart: unless-stopped
+
+    network_mode: host
+    ipc: host
+
+    devices:
+      - /dev/kfd:/dev/kfd
+      # RX 7900 XTX (PCI 03:00.0), excluding the Ryzen iGPU.
+      - /dev/dri/renderD128:/dev/dri/renderD128
+
+    group_add:
+      - video
+
+    cap_add:
+      - SYS_PTRACE
+
+    security_opt:
+      - seccomp=unconfined
+
+    volumes:
+      - model-cache:/root/.cache/huggingface
+
+
+    command:
+      - vllm
+      - serve
+      - Qwen/Qwen3-8B
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --dtype
+      - auto
+      - --max-model-len
+      - "65536"
+#      - "40960"
+      - --hf-overrides
+      - '{"max_position_embeddings":65536,"rope_scaling":{"rope_type":"yarn","factor":2.0,"original_max_position_embeddings":32768}}'
+      - --kv-cache-dtype
+      - fp8
+      - --gpu-memory-utilization
+      - "0.95"
+      - --enforce-eager
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - hermes
+      - --served-model-name
+      - qwen3-8b
+
+volumes:
+  model-cache:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /opt/vllm/models

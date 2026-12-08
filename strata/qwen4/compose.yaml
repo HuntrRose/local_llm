@@ -1,0 +1,31 @@
+services:
+  strata:
+    image: ghcr.io/niko1221/strata:latest-rocm-gfx110x
+    container_name: strata
+    restart: unless-stopped
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+      - "${RENDER_GID:-109}"
+    ports:
+      - "0.0.0.0:8080:8080"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    shm_size: "2g"
+    stop_grace_period: 120s
+    volumes:
+      - strata-data:/data
+    environment:
+      - FAMILY=qwen4-35b-a3b
+      - MODEL=balanced
+      - CONTEXT=128k
+      - KV=int8
+      - VISION=off
+      - API_KEY=${STRATA_API_KEY}
+
+volumes:
+  strata-data:
